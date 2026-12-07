@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Instagram Wrapped</title>
+<!-- CSS stays inline: the in-browser PNG export copies this exact text into the image. Avoid "&" and "<" in it. -->
+<style id="css">
+:root { --ink: #232323; --paper: #f4a597; --red: #e2553f; --lilac: #7f9dff; --lime: #49c9a0; --gold: #e9dccb; --coral: #e2553f;
+        --sans: Arial, Helvetica, sans-serif; --heavy: "Arial Black", "Helvetica Neue", Arial, sans-serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { overflow-x: hidden; background: var(--ink); color: var(--paper); font-family: var(--sans); display: grid; place-items: center; }
+button, .file { font: 700 15px/1 var(--sans); padding: 13px 22px; border-radius: 999px; border: 0; background: var(--paper); color: var(--ink); cursor: pointer; }
+button.primary, .file.primary { background: var(--red); color: var(--ink); }
+button:focus-visible, .file:focus-within, input:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
+
+/* start screen */
+.start { max-width: 34rem; padding: 32px 24px; }
+.start h1 { font: italic 900 clamp(52px, 14vw, 88px)/0.9 var(--heavy); color: var(--red); -webkit-text-stroke: 2px var(--paper); letter-spacing: -0.03em; }
+.start p { margin-top: 18px; line-height: 1.5; font-size: 17px; }
+.start .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.start label.opt { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
+.start .msg { color: var(--paper); font-weight: 700; min-height: 1.5em; }
+
+/* player */
+.player { display: grid; gap: 14px; justify-items: center; padding: 12px; }
+.stage { width: min(calc(100vw - 24px), calc((100dvh - 90px) * 9 / 16)); aspect-ratio: 9 / 16; position: relative; }
+.bars { position: absolute; z-index: 3; top: 10px; left: 14px; right: 14px; display: flex; gap: 4px; }
+.bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(128,128,128,.45); }
+.bars i.on { background: var(--red); }
+.controls { display: flex; gap: 10px; }
+.stage .card { width: 100%; height: 100%; border-radius: 22px; cursor: pointer; user-select: none; }
+
+/* export mode: one card fills the window (render_cards.py screenshots it at 1080x1920) */
+body.export { display: block; background: var(--ink); }
+.export .start, .export .controls, .export .bars { display: none; }
+.export .player { padding: 0; display: block; }
+.export .stage { width: 100vw; height: 100vh; }
+.export .stage .card { border-radius: 0; }
+.portrait .stage { background: var(--ink); overflow: hidden; }
+.portrait .stage .card { margin: 0 auto; overflow: visible; }
+.portrait .card::before { left: calc((100cqw - 100vw) / 2 - 6cqw); right: calc((100cqw - 100vw) / 2 - 6cqw); }
+.portrait .card::after { left: calc((100cqw - 100vw) / 2); right: calc((100cqw - 100vw) / 2); }
+/* Portrait (4:5) spacing: one margin on every card, 80px sides, clear of the 3:4 grid crop; a set gap above the footer.
+   Dense blocks get smaller in portrait so every card keeps the full width. */
+.portrait .stage .card { width: 100vw; padding: 6cqh 7.4cqw 4.4cqh; }
+.portrait .foot { margin-top: 3cqh; }
+.portrait .tiles { gap: 2.8cqw; margin-top: 3cqh; }
+.portrait .tile h3 { padding: 2cqw 1cqw; }
+.portrait .tile p { padding: 3.2cqw 1cqw; font-size: 11cqw; }
+.portrait .posts { gap: 1.2cqh; margin-top: 2.4cqh; }
+.portrait .posts li { grid-template-columns: 6cqw 15cqw 1fr; }
+.portrait .posts .thumb { width: 15cqw; }
+.portrait .fans .ranks { gap: .8cqh; margin-top: 2.4cqh; }
+.portrait .fans .ranks b { font-size: 7.8cqw; }
+.portrait .fans .sub { font-size: 5.6cqw; }
+.portrait .fans .ranks small { font-size: 3.8cqw; margin-top: .2cqh; }
+.portrait .summary .top { height: 32cqh; }
+.portrait .summary .top .frame { width: 30cqh; }
+.portrait .summary .vyear { font-size: 11cqh; }
+.portrait .cols { margin-top: 2.5cqh; gap: 1.6cqh 5cqw; }
+.portrait .cols ol { font-size: 4.4cqw; line-height: 1.4; }
+.portrait .cols .totals { gap: 1.2cqh 5cqw; }
+.portrait .cols .totals .v { font-size: 7.4cqw; }
+
+/* ---------- cards: sized in container units so every size renders the same ---------- */
+.card { container-type: size; position: relative; overflow: hidden; display: flex; flex-direction: column;
+  padding: 7cqh 7cqw 4.5cqh; background: var(--bg); color: var(--fg); font-family: var(--sans); }
+.paper, .ink { --bg: var(--ink); --fg: var(--paper); }
+/* the holographic swirl: top of every card, fading into the dark */
+.card::before { content: ""; position: absolute; z-index: 0; inset: -6cqw -6cqw auto; height: 58cqh; pointer-events: none;
+  background:
+    radial-gradient(ellipse 95% 55% at 85% 95%, transparent 52%, rgba(236,230,220,.85) 56%, rgba(127,157,255,.9) 60%, rgba(73,201,160,.8) 64%, transparent 70%),
+    radial-gradient(ellipse 120% 70% at 100% 110%, transparent 60%, rgba(226,85,63,.8) 66%, rgba(244,165,151,.6) 70%, transparent 76%),
+    radial-gradient(ellipse 70% 40% at 10% 30%, rgba(226,85,63,.95), transparent 70%),
+    radial-gradient(ellipse 55% 35% at 85% 12%, rgba(73,201,160,.9), transparent 70%),
+    radial-gradient(ellipse 45% 30% at 55% 30%, rgba(127,157,255,.85), transparent 70%),
+    radial-gradient(ellipse 35% 20% at 30% 10%, rgba(236,230,220,.7), transparent 70%),
+    linear-gradient(160deg, #5a2a24, #2f3a52 60%, #232323);
+  filter: blur(2.2cqw) saturate(1.25);
+  -webkit-mask-image: linear-gradient(#000 45%, transparent 98%); mask-image: linear-gradient(#000 45%, transparent 98%); }
+/* grain over the swirl */
+.card::after { content: ""; position: absolute; z-index: 0; inset: 0 0 auto; height: 58cqh; pointer-events: none; opacity: .22; mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
+.card > * { position: relative; z-index: 1; }
+.grow { flex: 1; }
+
+.title, .sub, .body, .big, .year, .caption, .ranks small, .chart-labels { text-shadow: 0 .3cqw 2.5cqw rgba(20,18,18,.75); }
+
+/* type */
+.year { font: italic 900 30cqw/.8 var(--heavy); color: var(--red); -webkit-text-stroke: .7cqw var(--paper); letter-spacing: -.05em; }
+.title { font-size: 9.5cqw; line-height: 1.1; text-align: center; }
+.sub { font-size: 6.6cqw; text-align: center; margin-top: 1.2cqh; text-wrap: balance; }
+.body { font-size: 5.8cqw; line-height: 1.4; text-align: center; margin-top: 2.5cqh; text-wrap: balance; }
+.big { font: 400 38cqw/1 var(--sans); letter-spacing: -.04em; text-align: center; color: var(--accent, var(--lilac));
+  -webkit-text-stroke: .55cqw var(--fg); margin-top: 1cqh; }
+.big.m { font-size: 27cqw; }
+.pill { align-self: center; margin-top: 4cqh; background: var(--fg); color: var(--bg); border-radius: 999px;
+  padding: 3cqw 8cqw; font-weight: 700; font-size: 5.4cqw; white-space: nowrap; }
+.foot { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 4.2cqw; letter-spacing: .04em; }
+.foot .mark { width: 8cqw; height: 8cqw; border-radius: 50%; --at: 50% 50%; --r1: var(--fg); --r2: var(--bg);
+  background: repeating-radial-gradient(circle, var(--fg) 0 .9cqw, var(--bg) 0 1.8cqw); }
+
+/* intro */
+.intro .stack { margin: auto 0; text-align: center; }
+.avatar { display: block; width: 40cqw; aspect-ratio: 1; border-radius: 50%; object-fit: cover; border: 1.4cqw solid var(--paper); margin: 0 auto 4cqh; background: var(--ink); }
+.intro .wordbar { display: inline-block; background: var(--paper); color: var(--ink); font: 400 20cqw/1 var(--sans); padding: 1cqw 5cqw 2.5cqw; letter-spacing: -.03em; }
+.intro .year { margin-top: -8cqw; font-size: 38cqw; padding-right: 3cqw; }
+
+/* ranked highlight bars (the genre list look) */
+.ranks { list-style: none; margin-top: 4cqh; display: grid; gap: 2cqh; }
+.ranks li { display: grid; grid-template-columns: 8cqw 1fr; align-items: center; }
+.ranks .n { font-size: 6cqw; }
+.ranks b { justify-self: start; background: var(--fg); color: var(--bg); font: 400 14cqw/1.15 var(--sans); padding: .6cqw 3.5cqw 1.4cqw; letter-spacing: -.02em; }
+.ranks small { grid-column: 2; font-size: 4.6cqw; margin-top: .8cqh; }
+
+/* tiles (the pin-badge look) */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5cqw; margin-top: 4cqh; }
+.tile { background: var(--ink); color: var(--paper); text-align: center; }
+.tile h3 { font: 400 7cqw/1.2 var(--sans); color: var(--ink); padding: 3cqw 1cqw; background: var(--c); }
+.tile p { font: 400 12.5cqw/1 var(--sans); padding: 8cqw 1cqw; letter-spacing: -.03em; }
+.tile.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
+.tile.wide h3 { display: grid; place-items: center; }
+
+/* framed box where the deck had a photo */
+.frame { align-self: center; width: 80cqw; aspect-ratio: 1; background: var(--paper); color: var(--ink); padding: 5cqw;
+  display: flex; flex-direction: column; justify-content: space-between; }
+.frame q { font: 700 7.4cqw/1.22 var(--sans); quotes: none; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 6; line-clamp: 6; -webkit-box-orient: vertical; }
+.frame span { font: italic 900 13cqw/1 var(--heavy); color: var(--red); }
+
+/* month chart */
+.chart { display: flex; align-items: flex-end; gap: 1.6cqw; height: 24cqh; margin-top: 4cqh; }
+.chart div { flex: 1; background: var(--fg); border-radius: .6cqw .6cqw 0 0; min-height: .4cqh; }
+.chart div.hi { background: var(--red); }
+.chart-labels { display: flex; gap: 1.6cqw; font-size: 4cqw; margin-top: 1cqh; }
+.chart-labels span { flex: 1; text-align: center; }
+
+/* summary card (the deck's share card) */
+.summary { padding-top: 5cqh; }
+.summary .top { position: relative; height: 36cqh; margin: 0 -7cqw; flex: none; }
+.summary .vyear { position: absolute; left: 6cqw; bottom: 0; writing-mode: vertical-rl; transform: rotate(180deg);
+  font: italic 900 min(21cqw, 12cqh)/1 var(--heavy); color: transparent; -webkit-text-stroke: .6cqw var(--lilac); letter-spacing: -.03em; }
+.summary .top .frame { position: absolute; left: 28cqw; top: 2cqh; width: min(60cqw, 34cqh); }
+.summary .top .frame { background: var(--ink); color: var(--paper); }
+.summary .frame span { color: var(--red); }
+.frame.photo { position: relative; padding: 0; overflow: hidden; }
+.frame.reel { aspect-ratio: 4 / 5; box-shadow: 0 0 0 1.4cqw var(--paper), 0 0 0 1.8cqw var(--ink); }
+.caption { font: 700 5.6cqw/1.3 var(--sans); text-align: center; margin-top: 2.5cqh; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* most-liked list */
+.posts { list-style: none; display: grid; gap: 1.8cqh; margin-top: 3.5cqh; }
+.posts li { display: grid; grid-template-columns: 6cqw 20cqw 1fr; gap: 3.5cqw; align-items: center; }
+.posts .n { font-size: 6cqw; }
+.posts .thumb { width: 20cqw; aspect-ratio: 1; object-fit: cover; background: var(--c, var(--ink)); color: var(--ink);
+  display: grid; place-items: center; font: italic 900 9cqw/1 var(--heavy); }
+.posts p { font: 700 5cqw/1.25 var(--sans); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+.posts span { font-size: 4.5cqw; }
+.frame.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.frame.photo span { position: absolute; left: 4cqw; bottom: 3cqw; -webkit-text-stroke: .35cqw var(--paper); }
+.cols { display: grid; grid-template-columns: 1.25fr 1fr; gap: 2.5cqh 5cqw; margin-top: 3.5cqh; }
+.cols h4 { font: 400 4.8cqw var(--sans); margin-bottom: .8cqh; }
+.cols ol { list-style: none; font: 700 4.9cqw/1.45 var(--sans); }
+.cols ol li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cols .v { font: 400 11cqw/1.1 var(--sans); letter-spacing: -.02em; }
+.cols .totals { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqh 5cqw; }
+.cols .totals .v { font-size: 8cqw; }
+
+@media (prefers-reduced-motion: no-preference) { .stage .card .big, .stage .card .year { animation: pop .45s cubic-bezier(.2,1.4,.4,1); } }
+.export .stage .card .big, .export .stage .card .year { animation: none; }
+@keyframes pop { from { transform: translateY(3cqh) scale(.92); opacity: 0; } }
+</style>
+</head>
+<body>
+<main id="start" class="start">
+  <h1>Your year on Instagram</h1>
+  <p>Open the <b>summary.json</b> the fetcher made (in your <b>ig_output</b> folder) to see your recap as story cards. Nothing leaves your computer: the file is read in this page only.</p>
+  <label class="opt"><input type="checkbox" id="fans"> Include a Top commenters card (shows other people's usernames)</label>
+  <label class="opt"><input type="checkbox" id="mask" checked> Hide commenter usernames (show f*****1 instead)</label>
+  <label class="opt"><span class="file" id="avatarBtn">Add a profile picture<input type="file" id="avatar" accept="image/png,image/jpeg,image/webp,image/gif"></span> <span id="avatarNote">optional</span></label>
+  <div class="actions">
+    <label class="file primary">Open summary.json<input type="file" id="file" accept=".json,application/json"></label>
+  </div>
+  <p class="msg" id="msg" role="alert"></p>
+</main>
+<section id="player" class="player" hidden>
+  <div class="stage" id="stage" aria-live="polite"></div>
+  <div class="controls">
+    <button class="primary" id="png">Download PNG</button>
+    <button id="restart">Start over</button>
+  </div>
+</section>
+<script src="wrapped.js"></script>
+</body>
+</html>

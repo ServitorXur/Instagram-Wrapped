@@ -1,0 +1,7 @@
+# Optional local guard: `pip install pre-commit && pre-commit install`
+# Blocks commits that contain token-like strings (Meta tokens start with EAA).
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.4
+    hooks:
+      - id: gitleaks

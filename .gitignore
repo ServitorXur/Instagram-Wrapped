@@ -1,0 +1,46 @@
+# --- never commit ---
+.env
+.env.*
+!.env.example
+*.token
+*secret*
+*.pem
+
+# --- Your Instagram data
+ig_output/
+output/
+data/
+*.csv
+*.json
+
+# --- Local test data and renders ---
+sample_data/
+sample_cards/
+cards/
+docs/preview.png
+
+# --- Personal pictures dropped in the main folder 
+/*.png
+/*.PNG
+/*.jpg
+/*.JPG
+/*.jpeg
+/*.webp
+/*.gif
+
+# --- Design references (third-party branding and photos) ---
+*.pptx
+*.potx
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# --- Editors and OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
