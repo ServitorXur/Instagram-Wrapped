@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import ig_wrapped_fetch as f  # noqa: E402
 
 FAKE_TOKEN = "EAAfake" + "x" * 40
+NEW_TOKEN = "EAAnew" + "y" * 20  # built up so secret scanners do not flag a fake token
 
 
 class Resp:
@@ -120,14 +121,15 @@ class FetchTests(unittest.TestCase):
             f.get_insights(g, "1")
 
     def test_get_media_filters_year_in_local_tz_and_skips_pinned(self):
-        tz = ZoneInfo("America/Winnipeg")
+        # Fixed UTC-6: real zones' future rules differ between tzdata versions (Linux CI vs the tzdata package).
+        tz = ZoneInfo("Etc/GMT+6")
         start, end = datetime(2026, 1, 1, tzinfo=tz), datetime(2027, 1, 1, tzinfo=tz)
         media = [
             {"id": "pinned", "timestamp": "2024-05-01T00:00:00+0000"},
-            {"id": "next-year", "timestamp": "2027-01-01T07:00:00+0000"},   # 2027-01-01 01:00 Winnipeg
-            {"id": "nye", "timestamp": "2027-01-01T05:00:00+0000"},         # 2026-12-31 23:00 Winnipeg
+            {"id": "next-year", "timestamp": "2027-01-01T07:00:00+0000"},   # 2027-01-01 01:00 local
+            {"id": "nye", "timestamp": "2027-01-01T05:00:00+0000"},         # 2026-12-31 23:00 local
             {"id": "jan", "timestamp": "2026-01-01T07:00:00+0000"},
-            {"id": "utc-only", "timestamp": "2026-01-01T03:00:00+0000"},    # 2025-12-31 in Winnipeg
+            {"id": "utc-only", "timestamp": "2026-01-01T03:00:00+0000"},    # 2025-12-31 local
         ] + [{"id": f"old{i}", "timestamp": "2025-06-01T00:00:00+0000"} for i in range(5)]
         g, _ = graph(Resp(200, {"data": media}))
         self.assertEqual([m["id"] for m in f.get_media(g, "ig", start, end)], ["nye", "jan"])
@@ -184,10 +186,10 @@ class SummaryTests(unittest.TestCase):
 
 class EnvAndExchangeTests(unittest.TestCase):
     def test_exchange_and_save_env(self):
-        g, s = graph(Resp(200, {"access_token": "EAAnewlonglived123456", "expires_in": 5184000}),
+        g, s = graph(Resp(200, {"access_token": NEW_TOKEN, "expires_in": 5184000}),
                      secrets=["appsecret"])
         token, exp = f.exchange_token(g, "123", "appsecret")
-        self.assertEqual((token, exp), ("EAAnewlonglived123456", 5184000))
+        self.assertEqual((token, exp), (NEW_TOKEN, 5184000))
         self.assertTrue(s.calls[0][0].endswith("/oauth/access_token"))
 
         with tempfile.TemporaryDirectory() as d:
@@ -196,7 +198,7 @@ class EnvAndExchangeTests(unittest.TestCase):
             f.save_env_value(env, "IG_TOKEN", token)
             text = env.read_text(encoding="utf-8")
             self.assertIn("META_APP_ID=123", text)
-            self.assertIn("IG_TOKEN=EAAnewlonglived123456", text)
+            self.assertIn(f"IG_TOKEN={NEW_TOKEN}", text)
             self.assertNotIn("IG_TOKEN=old", text)
 
             os.environ.pop("ZZ_TEST_KEY", None)
